@@ -1,0 +1,428 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized coaching administrator who can manage mock tests, questions, and payment settings.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "name", "role", "createdAt"]
+    },
+    "PortalConfig": {
+      "title": "PortalConfig",
+      "description": "Public Agri Lakshya portal branding, social media links, notice banner, and payment configuration.",
+      "type": "object",
+      "properties": {
+        "instituteName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "whatsappUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "telegramUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "youtubeUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "instagramUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "facebookUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "contactEmail": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "announcementText": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "paymentsEnabled": {
+          "type": "boolean"
+        },
+        "upiId": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "upiPayeeName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "razorpayLink": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "paymentInstructions": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "instituteName",
+        "tagline",
+        "whatsappUrl",
+        "telegramUrl",
+        "youtubeUrl",
+        "instagramUrl",
+        "facebookUrl",
+        "contactEmail",
+        "announcementText",
+        "paymentsEnabled",
+        "upiId",
+        "upiPayeeName",
+        "razorpayLink",
+        "paymentInstructions",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "MockTest": {
+      "title": "MockTest",
+      "description": "Metadata for an ICAR T-3 / T-4 Preliminary mock test.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "titleHi": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 260
+        },
+        "examTarget": {
+          "type": "string",
+          "enum": ["T3_T4_PRELIMS"]
+        },
+        "testFormat": {
+          "type": "string",
+          "enum": ["FULL_LENGTH", "SECTIONAL"]
+        },
+        "subjectFilter": {
+          "type": "string",
+          "enum": ["ALL", "GK", "ENGLISH", "QUANT", "AGRICULTURE"]
+        },
+        "durationMinutes": {
+          "type": "number"
+        },
+        "totalQuestions": {
+          "type": "number"
+        },
+        "marksPerQuestion": {
+          "type": "number"
+        },
+        "negativeMarking": {
+          "type": "number"
+        },
+        "accessType": {
+          "type": "string",
+          "enum": ["free", "paid"]
+        },
+        "priceInr": {
+          "type": "number"
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "orderIndex": {
+          "type": "number"
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "title",
+        "titleHi",
+        "subtitle",
+        "examTarget",
+        "testFormat",
+        "subjectFilter",
+        "durationMinutes",
+        "totalQuestions",
+        "marksPerQuestion",
+        "negativeMarking",
+        "accessType",
+        "priceInr",
+        "isPublished",
+        "orderIndex",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TestQuestion": {
+      "title": "TestQuestion",
+      "description": "A bilingual MCQ belonging to a specific MockTest.",
+      "type": "object",
+      "properties": {
+        "index": {
+          "type": "number"
+        },
+        "subject": {
+          "type": "string",
+          "enum": ["GK", "ENGLISH", "QUANT", "AGRICULTURE"]
+        },
+        "topic": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "questionEn": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1500
+        },
+        "questionHi": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "optionsEn": {
+          "type": "array"
+        },
+        "optionsHi": {
+          "type": "array"
+        },
+        "correctIndex": {
+          "type": "number"
+        },
+        "explanationEn": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "explanationHi": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "index",
+        "subject",
+        "topic",
+        "questionEn",
+        "questionHi",
+        "optionsEn",
+        "optionsHi",
+        "correctIndex",
+        "explanationEn",
+        "explanationHi",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TestEnrollment": {
+      "title": "TestEnrollment",
+      "description": "Student purchase/unlock record for a paid mock test.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "userName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "userEmail": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "testId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "testTitle": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "amountInr": {
+          "type": "number"
+        },
+        "utrReference": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "userName",
+        "userEmail",
+        "testId",
+        "testTitle",
+        "amountInr",
+        "utrReference",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TestAttempt": {
+      "title": "TestAttempt",
+      "description": "Recorded score and sectional breakdown for a student's mock test submission.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "studentName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "testId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "testTitle": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "score": {
+          "type": "number"
+        },
+        "maxMarks": {
+          "type": "number"
+        },
+        "correctCount": {
+          "type": "number"
+        },
+        "wrongCount": {
+          "type": "number"
+        },
+        "unattemptedCount": {
+          "type": "number"
+        },
+        "accuracyPercent": {
+          "type": "number"
+        },
+        "timeSpentSeconds": {
+          "type": "number"
+        },
+        "sectionSummary": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "studentName",
+        "testId",
+        "testTitle",
+        "score",
+        "maxMarks",
+        "correctCount",
+        "wrongCount",
+        "unattemptedCount",
+        "accuracyPercent",
+        "timeSpentSeconds",
+        "sectionSummary",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin role assignment documents."
+    },
+    "/portal_config/{configId}": {
+      "schema": { "$ref": "#/entities/PortalConfig" },
+      "description": "Portal configuration document (main)."
+    },
+    "/tests/{testId}": {
+      "schema": { "$ref": "#/entities/MockTest" },
+      "description": "Published and draft ICAR T-3/T-4 mock test metadata."
+    },
+    "/tests/{testId}/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/TestQuestion" },
+      "description": "Questions subcollection gated by parent test accessType or enrollment."
+    },
+    "/enrollments/{enrollmentId}": {
+      "schema": { "$ref": "#/entities/TestEnrollment" },
+      "description": "Paid test unlock/UPI verification records."
+    },
+    "/attempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/TestAttempt" },
+      "description": "Signed-in student mock test result records."
+    }
+  }
+}

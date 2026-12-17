@@ -1,0 +1,6 @@
+{
+  "name": "Agri Lakshya — ICAR T-3 & T-4 Mock Test Portal",
+  "description": "Official-pattern bilingual CBT mock test platform for ICAR ASRB Technical Assistant (T-3) and Senior Technical Assistant (T-4) Preliminary Examination by Agri Lakshya.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
