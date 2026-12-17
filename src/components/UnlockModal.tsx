@@ -1,10 +1,17 @@
-import { Check, Copy, ExternalLink, Lock, X } from 'lucide-react';
+import { Check, Copy, ExternalLink, Lock, Smartphone, X } from 'lucide-react';
 import { useState } from 'react';
 import { submitEnrollmentRequest } from '../services/portalService';
-import { MockTest, PortalConfig, TestEnrollment } from '../types';
+import { PortalConfig, TestEnrollment } from '../types';
+
+export interface UnlockableItem {
+  id: string;
+  title: string;
+  priceInr: number;
+  kindLabel: string;
+}
 
 interface UnlockModalProps {
-  test: MockTest;
+  item: UnlockableItem;
   config: PortalConfig;
   user: { uid: string; email: string; displayName: string } | null;
   existingEnrollment?: TestEnrollment;
@@ -14,7 +21,7 @@ interface UnlockModalProps {
 }
 
 export function UnlockModal({
-  test,
+  item,
   config,
   user,
   existingEnrollment,
@@ -28,9 +35,21 @@ export function UnlockModal({
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
+  const cleanUpi = config.upiId.trim();
+  const cleanRazorpay = config.razorpayLink.trim();
+  const hasAnyPaymentChannel = Boolean(cleanUpi || cleanRazorpay);
+
+  const upiDeepLink = cleanUpi
+    ? `upi://pay?pa=${encodeURIComponent(cleanUpi)}&pn=${encodeURIComponent(
+        config.upiPayeeName || 'Agri Lakshya'
+      )}&am=${encodeURIComponent(String(item.priceInr))}&cu=INR&tn=${encodeURIComponent(
+        item.title.slice(0, 40)
+      )}`
+    : '';
+
   const handleCopyUpi = () => {
-    if (!config.upiId) return;
-    void navigator.clipboard.writeText(config.upiId);
+    if (!cleanUpi) return;
+    void navigator.clipboard.writeText(cleanUpi);
     setCopiedUpi(true);
     setTimeout(() => setCopiedUpi(false), 2000);
   };
@@ -39,7 +58,9 @@ export function UnlockModal({
     e.preventDefault();
     if (!user) return;
     if (utrReference.trim().length < 4) {
-      setErrorMsg('Please enter a valid Transaction / UTR Reference ID (at least 4 characters).');
+      setErrorMsg(
+        'Please enter a valid UPI UTR or Razorpay Payment ID (at least 4 characters).'
+      );
       return;
     }
     setSubmitting(true);
@@ -49,10 +70,14 @@ export function UnlockModal({
         uid: user.uid,
         userName: user.displayName || 'Student',
         userEmail: user.email,
-        test,
+        itemId: item.id,
+        itemTitle: item.title,
+        priceInr: item.priceInr,
         utrReference: utrReference.trim(),
       });
-      setSuccessMsg('Payment reference submitted! Admin verification will unlock this test shortly.');
+      setSuccessMsg(
+        'Payment reference submitted! Admin verification will unlock this item shortly.'
+      );
       await onSubmitted();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to submit payment reference.');
@@ -78,10 +103,10 @@ export function UnlockModal({
             <Lock className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-xs font-medium text-slate-500">Premium Mock Test Access</p>
-            <h3 className="text-lg font-bold text-[#1A2327] mt-0.5">{test.title}</h3>
+            <p className="text-xs font-medium text-slate-500">Premium {item.kindLabel} Access</p>
+            <h3 className="text-lg font-bold text-[#1A2327] mt-0.5">{item.title}</h3>
             <p className="text-sm font-mono tabular-nums font-semibold text-[#2E7D20] mt-1">
-              Fee: ₹{test.priceInr}
+              Fee: ₹{item.priceInr}
             </p>
           </div>
         </div>
@@ -89,23 +114,25 @@ export function UnlockModal({
         {!config.paymentsEnabled ? (
           <div className="mt-5 p-4 rounded-lg bg-slate-50 border border-slate-200 text-sm text-slate-700 space-y-2">
             <p className="font-semibold text-[#1A2327]">
-              Online Payment Collection Not Yet Activated
+              Online Payment Collection Paused
             </p>
             <p>
-              This test is marked as Paid by the coaching administrator, and online payment instructions are currently being configured. You can attempt all Free Mock Tests immediately or contact Agri Lakshya for batch access.
+              Online payment checkout is currently paused by the administrator. Please contact{' '}
+              <span className="font-mono text-xs">{config.contactEmail || 'Agri Lakshya'}</span>{' '}
+              for manual batch activation or practice all Free mock tests immediately.
             </p>
           </div>
         ) : existingEnrollment?.status === 'pending' ? (
           <div className="mt-5 p-4 rounded-lg bg-amber-50 border border-amber-200 text-sm text-amber-900">
             <p className="font-semibold">Verification Pending</p>
             <p className="mt-1">
-              Your UTR Reference (<span className="font-mono">{existingEnrollment.utrReference}</span>) has been received and is awaiting admin approval.
+              Your Payment Reference (<span className="font-mono">{existingEnrollment.utrReference}</span>) has been received and is awaiting admin approval.
             </p>
           </div>
         ) : !user ? (
           <div className="mt-5 p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-3">
             <p className="text-sm text-slate-700">
-              Please sign in with Google first so we can link your paid test unlock to your student account.
+              Please sign in with Google first so we can link your purchase and unlock request to your student account.
             </p>
             <button
               type="button"
@@ -119,35 +146,61 @@ export function UnlockModal({
           <div className="mt-5 space-y-4">
             <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-3 text-sm">
               <p className="text-slate-700">{config.paymentInstructions}</p>
-              {config.upiId && (
-                <div className="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg px-3 py-2">
-                  <div>
-                    <p className="text-xs text-slate-500">
-                      UPI ID ({config.upiPayeeName || 'Agri Lakshya'})
-                    </p>
-                    <p className="font-mono font-semibold text-[#1A2327]">{config.upiId}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleCopyUpi}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-slate-100 hover:bg-slate-200 rounded-md text-[#1A2327]"
-                  >
-                    {copiedUpi ? <Check className="w-3.5 h-3.5 text-[#2E7D20]" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{copiedUpi ? 'Copied' : 'Copy'}</span>
-                  </button>
+
+              {!hasAnyPaymentChannel && (
+                <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                  Admin has not added a Razorpay Link or UPI ID in Portal Settings yet. If you have already paid via Agri Lakshya helpline ({config.contactEmail || 'coaching office'}), submit your UTR / receipt ID below.
                 </div>
               )}
-              {config.razorpayLink && (
-                <a
-                  href={config.razorpayLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#2E7D20] hover:bg-[#256619] rounded-lg"
-                >
-                  <span>Pay ₹{test.priceInr} Online</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
+
+              {cleanUpi && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg px-3 py-2">
+                    <div>
+                      <p className="text-xs text-slate-500">
+                        UPI ID ({config.upiPayeeName || 'Agri Lakshya'})
+                      </p>
+                      <p className="font-mono font-semibold text-[#1A2327]">{cleanUpi}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleCopyUpi}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-slate-100 hover:bg-slate-200 rounded-md text-[#1A2327]"
+                    >
+                      {copiedUpi ? (
+                        <Check className="w-3.5 h-3.5 text-[#2E7D20]" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                      <span>{copiedUpi ? 'Copied' : 'Copy'}</span>
+                    </button>
+                  </div>
+                </div>
               )}
+
+              <div className="flex flex-wrap items-center gap-2">
+                {cleanRazorpay && (
+                  <a
+                    href={cleanRazorpay}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-[#2E7D20] hover:bg-[#256619] rounded-lg"
+                  >
+                    <span>Pay ₹{item.priceInr} via Razorpay</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                )}
+
+                {upiDeepLink && (
+                  <a
+                    href={upiDeepLink}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#1A2327] bg-white border border-slate-300 hover:bg-slate-100 rounded-lg"
+                  >
+                    <Smartphone className="w-3.5 h-3.5 text-[#2E7D20]" />
+                    <span>Open UPI App (₹{item.priceInr})</span>
+                  </a>
+                )}
+              </div>
             </div>
 
             {successMsg ? (
@@ -158,14 +211,14 @@ export function UnlockModal({
               <form onSubmit={(e) => void handleSubmit(e)} className="space-y-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    UPI UTR / Transaction Reference Number
+                    UPI UTR / Razorpay Payment ID
                   </label>
                   <input
                     type="text"
                     required
                     value={utrReference}
                     onChange={(e) => setUtrReference(e.target.value)}
-                    placeholder="e.g. 412895012345"
+                    placeholder="e.g. 412895012345 or pay_Qx92k8..."
                     className="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2E7D20]/30 focus:border-[#2E7D20]"
                   />
                 </div>

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { LOGO_PATH } from '../types';
 import { PWAInstallButton } from './PWAInstallButton';
 
-export type PortalTab = 'tests' | 'syllabus' | 'results' | 'admin';
+export type PortalTab = 'tests' | 'notes' | 'jobs' | 'syllabus' | 'admin';
 
 interface NavbarProps {
   activeTab: PortalTab;
@@ -28,8 +28,9 @@ export function Navbar({
 
   const navItems: { id: PortalTab; label: string }[] = [
     { id: 'tests', label: 'Mock Tests' },
+    { id: 'notes', label: 'Notes & Books' },
+    { id: 'jobs', label: 'Jobs' },
     { id: 'syllabus', label: 'Syllabus' },
-    { id: 'results', label: 'My Results' },
     { id: 'admin', label: isAdmin ? 'Admin Panel' : 'Teacher Login' },
   ];
 

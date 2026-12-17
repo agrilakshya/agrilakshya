@@ -4,6 +4,7 @@ import {
   Bookmark,
   CheckCircle2,
   Clock,
+  FileText,
   Languages,
   LayoutGrid,
   X,
@@ -11,11 +12,11 @@ import {
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ExamLanguage,
+  getSubjectLabel,
   LOGO_PATH,
   MockTest,
   PaletteStatus,
   SectionResultSummary,
-  SUBJECT_LABELS,
   SubjectCode,
   TestAttemptResult,
   TestQuestion,
@@ -30,8 +31,6 @@ interface ExamSimulatorProps {
   onComplete: (result: TestAttemptResult) => Promise<void>;
 }
 
-const SUBJECT_ORDER: SubjectCode[] = ['GK', 'ENGLISH', 'QUANT', 'AGRICULTURE'];
-
 export function ExamSimulator({
   test,
   questions,
@@ -42,24 +41,38 @@ export function ExamSimulator({
 }: ExamSimulatorProps) {
   const [stage, setStage] = useState<'instructions' | 'exam'>('instructions');
   const [studentName, setStudentName] = useState(
-    defaultStudentName || localStorage.getItem('agri_lakshya_student_name') || ''
+    () => defaultStudentName || localStorage.getItem('agri_lakshya_student_name') || ''
   );
   const [lang, setLang] = useState<ExamLanguage>('en');
   const [agreed, setAgreed] = useState(false);
-
   const [currentIdx, setCurrentIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [marked, setMarked] = useState<Record<string, boolean>>({});
   const [visited, setVisited] = useState<Record<string, boolean>>({});
-  const [secondsLeft, setSecondsLeft] = useState(test.durationMinutes * 60);
-  const [showSubmitModal, setShowSubmitModal] = useState(false);
+  const [secondsLeft, setSecondsLeft] = useState(() => test.durationMinutes * 60);
   const [showMobilePalette, setShowMobilePalette] = useState(false);
+  const [showPaperModal, setShowPaperModal] = useState(false);
+  const [fontSize, setFontSize] = useState<'normal' | 'large'>('normal');
+  const [showSubmitModal, setShowSubmitModal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const availableSubjects = useMemo(() => {
-    const set = new Set(questions.map((q) => q.subject));
-    return SUBJECT_ORDER.filter((s) => set.has(s));
-  }, [questions]);
+    const ordered: string[] = [];
+    const seen = new Set<string>();
+    (test.sections || []).forEach((s) => {
+      if (!seen.has(s) && questions.some((q) => q.subject === s)) {
+        seen.add(s);
+        ordered.push(s);
+      }
+    });
+    questions.forEach((q) => {
+      if (!seen.has(q.subject)) {
+        seen.add(q.subject);
+        ordered.push(q.subject);
+      }
+    });
+    return ordered;
+  }, [questions, test.sections]);
 
   const currentQuestion = questions[currentIdx];
 
@@ -294,7 +307,7 @@ export function ExamSimulator({
             />
             <div>
               <p className="text-sm font-bold text-[#1A2327]">Agri Lakshya CBT Portal</p>
-              <p className="text-xs text-slate-500">ICAR T-3 &amp; T-4 Examination Instructions</p>
+              <p className="text-xs text-slate-500">{test.examTarget} · Examination Instructions</p>
             </div>
           </div>
           <button
@@ -487,7 +500,27 @@ export function ExamSimulator({
           </div>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          {/* Font Size Toggle */}
+          <button
+            type="button"
+            onClick={() => setFontSize((f) => (f === 'normal' ? 'large' : 'normal'))}
+            className="hidden sm:inline-flex items-center px-2.5 py-1.5 text-xs font-mono font-semibold bg-white/10 hover:bg-white/20 rounded-md transition-colors whitespace-nowrap"
+            title="Toggle Question Text Size"
+          >
+            {fontSize === 'normal' ? 'A+' : 'A-'}
+          </button>
+
+          {/* Question Paper Skim Modal Trigger */}
+          <button
+            type="button"
+            onClick={() => setShowPaperModal(true)}
+            className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white/10 hover:bg-white/20 rounded-md transition-colors whitespace-nowrap"
+          >
+            <FileText className="w-3.5 h-3.5" />
+            <span>Question Paper</span>
+          </button>
+
           {/* Bilingual Switch */}
           <button
             type="button"
@@ -545,7 +578,7 @@ export function ExamSimulator({
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
               >
-                <span>{SUBJECT_LABELS[sub].en}</span>
+                <span>{getSubjectLabel(sub).en}</span>
                 <span className="font-mono tabular-nums opacity-80">
                   {answeredInSec}/{subQs.length}
                 </span>
@@ -567,7 +600,7 @@ export function ExamSimulator({
                   Question {currentIdx + 1} of {questions.length}
                 </span>
                 <span className="text-xs text-slate-500">
-                  {SUBJECT_LABELS[currentQuestion.subject].en}
+                  {getSubjectLabel(currentQuestion.subject).en}
                   {currentQuestion.topic ? ` · ${currentQuestion.topic}` : ''}
                 </span>
               </div>
@@ -580,7 +613,11 @@ export function ExamSimulator({
 
             {/* Question Stem */}
             <div className="py-6">
-              <p className="text-base sm:text-lg font-medium text-[#1A2327] leading-relaxed whitespace-pre-line">
+              <p
+                className={`${
+                  fontSize === 'large' ? 'text-lg sm:text-xl' : 'text-base sm:text-lg'
+                } font-medium text-[#1A2327] leading-relaxed whitespace-pre-line`}
+              >
                 {displayedQuestion}
               </p>
               {lang === 'hi' && currentQuestion.subject === 'ENGLISH' && (
@@ -614,7 +651,11 @@ export function ExamSimulator({
                       >
                         {optionLetter}
                       </span>
-                      <span className="text-sm sm:text-base text-[#1A2327] pt-0.5 leading-snug">
+                      <span
+                        className={`${
+                          fontSize === 'large' ? 'text-base sm:text-lg' : 'text-sm sm:text-base'
+                        } text-[#1A2327] pt-0.5 leading-snug`}
+                      >
                         {optText}
                       </span>
                     </button>
@@ -768,6 +809,66 @@ export function ExamSimulator({
           </div>
         </aside>
       </div>
+
+      {/* Question Paper Skim Modal */}
+      {showPaperModal && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-xl max-w-3xl w-full max-h-[85vh] flex flex-col shadow-xl">
+            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-4">
+              <div>
+                <h3 className="text-base font-bold text-[#1A2327]">
+                  Full Question Paper Overview ({questions.length} Questions)
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Click any question to jump directly to it in the test.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPaperModal(false)}
+                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 overflow-y-auto divide-y divide-slate-200">
+              {questions.map((q, idx) => {
+                const useHi = lang === 'hi' && q.subject !== 'ENGLISH' && Boolean(q.questionHi);
+                const text = useHi ? q.questionHi : q.questionEn;
+                const isAnswered = answers[q.id] !== undefined;
+                return (
+                  <button
+                    key={q.id}
+                    type="button"
+                    onClick={() => {
+                      setCurrentIdx(idx);
+                      setShowPaperModal(false);
+                    }}
+                    className="w-full text-left py-3.5 px-3 hover:bg-slate-50 rounded-lg transition-colors flex items-start justify-between gap-4"
+                  >
+                    <div className="space-y-1">
+                      <div className="text-xs font-mono text-slate-500">
+                        Q.{idx + 1} · {getSubjectLabel(q.subject).en}
+                        {q.topic ? ` · ${q.topic}` : ''}
+                      </div>
+                      <p className="text-sm font-medium text-[#1A2327] line-clamp-2">{text}</p>
+                    </div>
+                    <span
+                      className={`text-[11px] font-semibold shrink-0 px-2 py-0.5 rounded ${
+                        isAnswered
+                          ? 'bg-[#EEF7EC] text-[#2E7D20]'
+                          : 'bg-slate-100 text-slate-500'
+                      }`}
+                    >
+                      {isAnswered ? 'Answered' : 'Pending'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Submit Confirmation Modal */}
       {showSubmitModal && (
